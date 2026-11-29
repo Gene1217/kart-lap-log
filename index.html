@@ -361,6 +361,10 @@
         font-size: 11px;
         margin-top: 8px;
       }
+      .track-card .meta {
+        white-space: pre-line;
+        line-height: 1.5;
+      }
       .track-card details {
         margin-top: 10px;
       }
@@ -1129,18 +1133,18 @@
           if (bestInfo) {
             const bd = document.createElement("div");
             bd.className = "meta";
+            const line2 = [
+              bestInfo.surface ? wLabel(bestInfo.surface) : "",
+              bestInfo.kart ? "🏎 " + bestInfo.kart : "",
+            ]
+              .filter(Boolean)
+              .join(" / ");
             bd.textContent =
               "ベスト達成：" +
               bestInfo.date +
-              " ・ " +
+              " / " +
               bestInfo.name +
-              [
-                bestInfo.surface ? wLabel(bestInfo.surface) : "",
-                bestInfo.kart ? "🏎 " + bestInfo.kart : "",
-              ]
-                .filter(Boolean)
-                .map((x) => " ・ " + x)
-                .join("");
+              (line2 ? "\n" + line2 : "");
             card.appendChild(bd);
           }
           const meta = document.createElement("div");
