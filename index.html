@@ -104,6 +104,22 @@
       [hidden] {
         display: none !important;
       }
+      .chk {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 14px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .chk input {
+        width: 20px;
+        height: 20px;
+        min-height: 0;
+        padding: 0;
+        margin: 0;
+        flex: none;
+      }
       #detailInfo {
         white-space: pre-line;
         line-height: 1.5;
@@ -504,6 +520,9 @@
         </div>
       </div>
       <div class="sub" id="avgNote"></div>
+      <label class="chk" id="exToggleWrap" hidden
+        ><input type="checkbox" id="showEx" /> 除外ラップも含めて表示</label
+      >
       <div class="chart" id="lapChart" hidden></div>
       <div style="margin-top: 18px">
         <h2>ラップ一覧</h2>
@@ -669,8 +688,15 @@
           T = 14,
           B = 30,
           n = cfg.n;
+        /* out=true の点は縦軸の範囲決定から外し、範囲外なら端に寄せて表示する */
+        const hasCore = cfg.series.some((s) => s.points.some((p) => !p.out));
+        const isOut = (p) => hasCore && !!p.out;
         const vals = [];
-        cfg.series.forEach((s) => s.points.forEach((p) => vals.push(p.y)));
+        cfg.series.forEach((s) =>
+          s.points.forEach((p) => {
+            if (!isOut(p)) vals.push(p.y);
+          }),
+        );
         (cfg.hLines || []).forEach((h) => vals.push(h.y));
         if (!vals.length) return;
         const min = Math.min(...vals),
@@ -736,11 +762,12 @@
         cap.className = "sub chart-cap";
         cap.textContent = cfg.hint || "点をタップすると詳細を表示";
         cfg.series.forEach((s) => {
-          if (s.points.length > 1) {
+          const linePts = s.points.filter((p) => !isOut(p));
+          if (linePts.length > 1) {
             svgEl(
               "polyline",
               {
-                points: s.points.map((p) => xp(p.x) + "," + yp(p.y)).join(" "),
+                points: linePts.map((p) => xp(p.x) + "," + yp(p.y)).join(" "),
                 fill: "none",
                 stroke: s.color,
                 "stroke-width": 2,
@@ -750,8 +777,31 @@
             );
           }
           s.points.forEach((p) => {
-            const cx = xp(p.x),
-              cy = yp(p.y);
+            const cx = xp(p.x);
+            let cy = yp(p.y),
+              mark = "";
+            if (isOut(p)) {
+              if (p.y > hi) {
+                cy = yp(hi) + 7;
+                mark = "▲";
+              } else if (p.y < lo) {
+                cy = yp(lo) - 7;
+                mark = "▼";
+              }
+            }
+            if (mark) {
+              const t = svgEl(
+                "text",
+                {
+                  x: cx,
+                  y: mark === "▲" ? cy - 9 : cy + 16,
+                  "text-anchor": "middle",
+                  style: "font-size:10px",
+                },
+                svg,
+              );
+              t.textContent = mark;
+            }
             if (p.best)
               svgEl(
                 "circle",
@@ -955,12 +1005,18 @@
           : "";
 
         const chartBox = $("lapChart");
+        const hasEx = st.excluded > 0,
+          showAll = !!data.showExcluded;
+        $("exToggleWrap").hidden = !(v.laps.length >= 2 && hasEx);
+        $("showEx").checked = showAll;
         if (v.laps.length >= 2) {
           chartBox.hidden = false;
           lineChart(chartBox, {
             n: v.laps.length,
             xLabel: (i) => String(i + 1),
-            hint: "点をタップで詳細　／　白点線＝平均　／　白抜き＝平均除外ラップ",
+            hint:
+              "点をタップで詳細　／　白点線＝平均　／　白抜き＝平均除外ラップ" +
+              (hasEx && !showAll ? "　／　▲▼＝表示範囲外" : ""),
             series: [
               {
                 color: "#b7f34a",
@@ -968,6 +1024,7 @@
                   x: i,
                   y: l.time,
                   hollow: !!l.ex,
+                  out: !!l.ex && !showAll,
                   best: st.best !== null && l.time === st.best,
                   label:
                     "Lap " +
@@ -1050,6 +1107,11 @@
           box.appendChild(el);
         });
       }
+      $("showEx").addEventListener("change", (e) => {
+        data.showExcluded = e.target.checked;
+        save();
+        render();
+      });
       $("eDate").addEventListener("input", (e) => {
         if (draft) draft.date = e.target.value;
       });
