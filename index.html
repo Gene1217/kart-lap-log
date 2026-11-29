@@ -1,807 +1,599 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    />
-    <meta name="theme-color" content="#111318" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta
-      name="apple-mobile-web-app-status-bar-style"
-      content="black-translucent"
-    />
-    <meta name="apple-mobile-web-app-title" content="Kart Lap Log" />
-    <link rel="manifest" href="manifest.webmanifest" />
-    <title>Kart Lap Log</title>
-    <style>
-      :root {
-        color-scheme: dark;
-        --bg: #111318;
-        --panel: #1c2029;
-        --line: #303642;
-        --muted: #9ba5b5;
-        --accent: #b7f34a;
-        --red: #ff7272;
-      }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: #f5f6f8;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
-        max-width: 680px;
-        margin-inline: auto;
-      }
-      header {
-        padding: 24px 0 16px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-      }
-      h1 {
-        font-size: 23px;
-        margin: 0;
-        letter-spacing: 0.3px;
-      }
-      h2 {
-        font-size: 17px;
-        margin: 0 0 14px;
-      }
-      .sub {
-        font-size: 12px;
-        color: var(--muted);
-        margin-top: 5px;
-      }
-      section {
-        background: var(--panel);
-        border: 1px solid var(--line);
-        border-radius: 16px;
-        padding: 16px;
-        margin: 12px 0;
-      }
-      label {
-        display: block;
-        color: var(--muted);
-        font-size: 12px;
-        margin: 12px 0 6px;
-      }
-      input,
-      select {
-        width: 100%;
-        background: #11151c;
-        color: white;
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        padding: 13px;
-        font-size: 16px;
-        min-height: 46px;
-      }
-      button {
-        border: 0;
-        border-radius: 11px;
-        padding: 12px 15px;
-        font-size: 14px;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      .primary {
-        background: var(--accent);
-        color: #111;
-      }
-      .secondary {
-        background: #303744;
-        color: white;
-      }
-      .danger {
-        background: #48282d;
-        color: #ffaaaa;
-      }
-      button:disabled {
-        opacity: 0.3;
-      }
-      .row {
-        display: flex;
-        gap: 9px;
-        align-items: center;
-      }
-      .row > * {
-        flex: 1;
-        min-width: 0;
-      }
-      .stats {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-        margin-top: 14px;
-      }
-      .stat {
-        background: #11151c;
-        border-radius: 12px;
-        padding: 12px 8px;
-        text-align: center;
-      }
-      .stat small {
-        display: block;
-        color: var(--muted);
-        font-size: 11px;
-      }
-      .stat strong {
-        display: block;
-        font-size: 19px;
-        margin-top: 5px;
-        font-variant-numeric: tabular-nums;
-      }
-      .best {
-        color: var(--accent);
-      }
-      .lap {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 12px 2px;
-        border-bottom: 1px solid var(--line);
-        gap: 8px;
-      }
-      .lap:last-child {
-        border-bottom: 0;
-      }
-      .lap strong {
-        font-variant-numeric: tabular-nums;
-        font-size: 17px;
-      }
-      .lap small {
-        color: var(--muted);
-      }
-      .lap.excluded strong {
-        color: var(--muted);
-        text-decoration: line-through;
-      }
-      .tag {
-        display: inline-block;
-        font-size: 10px;
-        background: #3a3f4b;
-        color: #cfd5df;
-        border-radius: 6px;
-        padding: 1px 6px;
-        margin-left: 6px;
-        vertical-align: middle;
-      }
-      .actions {
-        display: flex;
-        gap: 6px;
-        flex: none;
-      }
-      .actions button {
-        padding: 8px 10px;
-      }
-      .session-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 12px;
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        margin: 8px 0;
-        cursor: pointer;
-      }
-      .session-item.active {
-        border-color: var(--accent);
-        background: #252c20;
-      }
-      .session-item .info {
-        flex: 1;
-        min-width: 0;
-      }
-      .session-item strong {
-        display: block;
-      }
-      .session-item small {
-        color: var(--muted);
-      }
-      .move {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        flex: none;
-      }
-      .move button {
-        padding: 5px 12px;
-        font-size: 13px;
-        line-height: 1;
-      }
-      .toolbar {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 6px;
-      }
-      .toolbar label {
-        margin: 0;
-        white-space: nowrap;
-      }
-      .toolbar select {
-        min-height: 40px;
-        padding: 8px 10px;
-        font-size: 14px;
-      }
-      .chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-top: 8px;
-      }
-      .chip {
-        background: #252b37;
-        color: #dfe5ee;
-        border: 1px solid var(--line);
-        border-radius: 999px;
-        padding: 6px 12px;
-        font-size: 13px;
-        font-weight: 600;
-      }
-      .track-card {
-        background: #11151c;
-        border-radius: 12px;
-        padding: 12px;
-        margin: 8px 0;
-      }
-      .track-card .name {
-        font-weight: 700;
-        margin-bottom: 8px;
-      }
-      .track-card .grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 8px;
-      }
-      .track-card .grid div {
-        text-align: center;
-      }
-      .track-card small {
-        display: block;
-        color: var(--muted);
-        font-size: 11px;
-      }
-      .track-card .val {
-        display: block;
-        font-size: 18px;
-        font-weight: 700;
-        margin-top: 3px;
-        font-variant-numeric: tabular-nums;
-      }
-      .track-card .meta {
-        color: var(--muted);
-        font-size: 11px;
-        margin-top: 8px;
-      }
-      .muted {
-        color: var(--muted);
-      }
-      .empty {
-        text-align: center;
-        color: var(--muted);
-        padding: 24px 8px;
-        font-size: 14px;
-      }
-      footer {
-        padding: 14px 0 30px;
-        color: var(--muted);
-        font-size: 11px;
-        text-align: center;
-      }
-    </style>
-  </head>
-  <body>
-    <header>
-      <div>
-        <h1>🏁 Kart Lap Log</h1>
-        <div class="sub">カート走行記録</div>
-      </div>
-      <button class="secondary" id="export">CSV出力</button>
-    </header>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kart Lap Log">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Kart Lap Log</title>
+<style>
+:root{color-scheme:dark;--bg:#111318;--panel:#1c2029;--line:#303642;--muted:#9ba5b5;--accent:#b7f34a;--red:#ff7272}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#f5f6f8;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);max-width:680px;margin-inline:auto}
+header{padding:24px 0 16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hbtns{display:flex;gap:6px;flex:none}
+.hbtns button{padding:10px 12px}
+h1{font-size:23px;margin:0;letter-spacing:.3px}
+h2{font-size:17px;margin:0 0 14px}
+.sub{font-size:12px;color:var(--muted);margin-top:5px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+label{display:block;color:var(--muted);font-size:12px;margin:12px 0 6px}
+input,select{width:100%;background:#11151c;color:white;border:1px solid var(--line);border-radius:10px;padding:13px;font-size:16px;min-height:46px}
+button{border:0;border-radius:11px;padding:12px 15px;font-size:14px;font-weight:700;cursor:pointer}
+.primary{background:var(--accent);color:#111}
+.secondary{background:#303744;color:white}
+.danger{background:#48282d;color:#ffaaaa}
+button:disabled{opacity:.3}
+.row{display:flex;gap:9px;align-items:center}
+.row>*{flex:1;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.stat{background:#11151c;border-radius:12px;padding:12px 8px;text-align:center}
+.stat small{display:block;color:var(--muted);font-size:11px}
+.stat strong{display:block;font-size:19px;margin-top:5px;font-variant-numeric:tabular-nums}
+.best{color:var(--accent)}
+.lap{display:flex;justify-content:space-between;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line);gap:8px}
+.lap:last-child{border-bottom:0}
+.lap strong{font-variant-numeric:tabular-nums;font-size:17px}
+.lap small{color:var(--muted)}
+.lap.excluded strong{color:var(--muted);text-decoration:line-through}
+.tag{display:inline-block;font-size:10px;background:#3a3f4b;color:#cfd5df;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+.actions{display:flex;gap:6px;flex:none}
+.actions button{padding:8px 10px}
+.session-item{display:flex;align-items:center;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;cursor:pointer}
+.session-item.active{border-color:var(--accent);background:#252c20}
+.session-item .info{flex:1;min-width:0}
+.session-item strong{display:block}
+.session-item small{color:var(--muted)}
+.session-item small.line2{display:block;margin-top:2px}
+.move{display:flex;flex-direction:column;gap:6px;flex:none}
+.move button{padding:5px 12px;font-size:13px;line-height:1}
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.toolbar label{margin:0;white-space:nowrap}
+.toolbar select{min-height:40px;padding:8px 10px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:#252b37;color:#dfe5ee;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.track-card{background:#11151c;border-radius:12px;padding:12px;margin:8px 0}
+.track-card .name{font-weight:700;margin-bottom:8px}
+.track-card .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.track-card .grid div{text-align:center}
+.track-card small{display:block;color:var(--muted);font-size:11px}
+.track-card .val{display:block;font-size:18px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+.track-card .meta{color:var(--muted);font-size:11px;margin-top:8px}
+.track-card details{margin-top:10px}
+.track-card summary{cursor:pointer;color:var(--muted);font-size:12px}
+.chart{margin-top:12px}
+.chart svg{display:block;width:100%;height:auto}
+.chart text{fill:#9ba5b5;font-size:14px}
+.chart-cap{min-height:16px}
+.muted{color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:24px 8px;font-size:14px}
+footer{padding:14px 0 30px;color:var(--muted);font-size:11px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>🏁 Kart Lap Log</h1><div class="sub">カート走行記録</div></div>
+ <div class="hbtns">
+  <button class="secondary" id="importBtn">CSV読込</button>
+  <button class="secondary" id="export">CSV出力</button>
+ </div>
+ <input type="file" id="importFile" accept=".csv,text/csv,text/plain" hidden>
+</header>
 
-    <section>
-      <h2>新しいセッション</h2>
-      <label for="date">走行日</label>
-      <input id="date" type="date" />
-      <label for="track">サーキット名</label>
-      <input
-        id="track"
-        list="trackList"
-        autocomplete="off"
-        placeholder="例：岡山国際カートコース"
-      />
-      <datalist id="trackList"></datalist>
-      <div class="chips" id="trackChips"></div>
-      <label for="sessionName">セッション名</label>
-      <input id="sessionName" placeholder="例：午前1本目" />
-      <div style="margin-top: 14px">
-        <button class="primary" id="create" style="width: 100%">
-          ＋ セッションを作成
-        </button>
-      </div>
-    </section>
+<section>
+ <h2>新しいセッション</h2>
+ <label for="date">走行日</label>
+ <input id="date" type="date">
+ <label for="track">サーキット名</label>
+ <input id="track" list="trackList" autocomplete="off" placeholder="例：岡山国際カートコース">
+ <datalist id="trackList"></datalist>
+ <div class="chips" id="trackChips"></div>
+ <label for="weather">天気</label>
+ <select id="weather"></select>
+ <label for="kart">カートの種類</label>
+ <input id="kart" list="kartList" autocomplete="off" placeholder="例：レンタル4スト / KT100">
+ <datalist id="kartList"></datalist>
+ <div class="chips" id="kartChips"></div>
+ <label for="sessionName">セッション名</label>
+ <input id="sessionName" placeholder="例：午前1本目">
+ <div style="margin-top:14px"><button class="primary" id="create" style="width:100%">＋ セッションを作成</button></div>
+</section>
 
-    <section>
-      <h2>走行セッション</h2>
-      <div class="toolbar">
-        <label for="sortMode">並び順</label>
-        <select id="sortMode">
-          <option value="date_desc">日付が新しい順</option>
-          <option value="date_asc">日付が古い順</option>
-          <option value="manual">手動（▲▼で並べ替え）</option>
-        </select>
-      </div>
-      <div id="sessions"><div class="empty">まだ記録がありません</div></div>
-    </section>
+<section>
+ <h2>走行セッション</h2>
+ <div class="toolbar">
+  <label for="sortMode">並び順</label>
+  <select id="sortMode">
+   <option value="date_desc">日付が新しい順</option>
+   <option value="date_asc">日付が古い順</option>
+   <option value="manual">手動（▲▼で並べ替え）</option>
+  </select>
+ </div>
+ <div id="sessions"><div class="empty">まだ記録がありません</div></div>
+</section>
 
-    <section id="detail" hidden>
-      <div class="row">
-        <div>
-          <h2 id="detailTitle">セッション</h2>
-          <div class="sub" id="detailInfo"></div>
-        </div>
-        <button class="danger" id="deleteSession">削除</button>
-      </div>
-      <div class="stats">
-        <div class="stat">
-          <small>ベスト</small><strong class="best" id="best">--</strong>
-        </div>
-        <div class="stat">
-          <small>平均</small><strong id="average">--</strong>
-        </div>
-        <div class="stat">
-          <small>周回数</small><strong id="count">0</strong>
-        </div>
-      </div>
-      <div class="sub" id="avgNote"></div>
-      <label for="lapTime">ラップタイム（秒）</label>
-      <div class="row">
-        <input
-          id="lapTime"
-          type="number"
-          inputmode="decimal"
-          step="0.001"
-          min="1"
-          placeholder="例：47.832"
-        />
-        <button class="primary" id="addLap">＋ 追加</button>
-      </div>
-      <div class="sub">例：47.832 ＝ 47秒832</div>
-      <div style="margin-top: 18px">
-        <h2>ラップ一覧</h2>
-        <div id="laps"><div class="empty">まだラップがありません</div></div>
-      </div>
-    </section>
+<section id="detail" hidden>
+ <div class="row">
+  <div><h2 id="detailTitle">セッション</h2><div class="sub" id="detailInfo"></div></div>
+  <button class="danger" id="deleteSession">削除</button>
+ </div>
+ <div class="row">
+  <div><label for="dWeather">天気</label><select id="dWeather"></select></div>
+  <div><label for="dKart">カートの種類</label><input id="dKart" list="kartList" autocomplete="off" placeholder="未入力"></div>
+ </div>
+ <div class="stats">
+  <div class="stat"><small>ベスト</small><strong class="best" id="best">--</strong></div>
+  <div class="stat"><small>平均</small><strong id="average">--</strong></div>
+  <div class="stat"><small>周回数</small><strong id="count">0</strong></div>
+ </div>
+ <div class="sub" id="avgNote"></div>
+ <div class="chart" id="lapChart" hidden></div>
+ <label for="lapTime">ラップタイム（秒）</label>
+ <div class="row">
+  <input id="lapTime" type="number" inputmode="decimal" step="0.001" min="1" placeholder="例：47.832">
+  <button class="primary" id="addLap">＋ 追加</button>
+ </div>
+ <div class="sub">例：47.832 ＝ 47秒832</div>
+ <div style="margin-top:18px"><h2>ラップ一覧</h2><div id="laps"><div class="empty">まだラップがありません</div></div></div>
+</section>
 
-    <section>
-      <h2>サーキット別成績</h2>
-      <div id="tracks"><div class="empty">まだ記録がありません</div></div>
-    </section>
+<section>
+ <h2>サーキット別成績</h2>
+ <div id="tracks"><div class="empty">まだ記録がありません</div></div>
+</section>
 
-    <footer>
-      データはこのブラウザ内に保存されます。定期的にCSVでバックアップしてください。
-    </footer>
+<footer>データはこのブラウザ内に保存されます。定期的にCSVでバックアップしてください。</footer>
 
-    <script>
-      const KEY = "kartLapLog_v1";
-      let data = null;
-      try {
-        data = JSON.parse(localStorage.getItem(KEY) || "null");
-      } catch (e) {
-        data = null;
-      }
-      if (!data || !Array.isArray(data.sessions)) data = { sessions: [] };
-      if (!["manual", "date_desc", "date_asc"].includes(data.sortMode))
-        data.sortMode = "date_desc";
-      let selected = null;
-      const $ = (id) => document.getElementById(id);
-      const today = new Date();
-      $("date").value = [
-        today.getFullYear(),
-        String(today.getMonth() + 1).padStart(2, "0"),
-        String(today.getDate()).padStart(2, "0"),
-      ].join("-");
+<script>
+const KEY="kartLapLog_v1";
+let data=null;
+try{data=JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){data=null;}
+if(!data||!Array.isArray(data.sessions))data={sessions:[]};
+if(!["manual","date_desc","date_asc"].includes(data.sortMode))data.sortMode="date_desc";
+let selected=null;
+const openTracks=new Set();
+const $=id=>document.getElementById(id);
+const today=new Date();
+$("date").value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
 
-      function save() {
-        localStorage.setItem(KEY, JSON.stringify(data));
-      }
-      function fmt(n) {
-        return Number(n).toFixed(3);
-      }
-      function session() {
-        return data.sessions.find((s) => s.id === selected);
-      }
+function save(){localStorage.setItem(KEY,JSON.stringify(data));}
+function fmt(n){return Number(n).toFixed(3);}
+function session(){return data.sessions.find(s=>s.id===selected);}
 
-      /* ベストは除外ラップも含めて計算。除外ラップをベストからも外したい場合は true に */
-      const EXCLUDE_FROM_BEST = false;
+/* ベストは除外ラップも含めて計算。除外ラップをベストからも外したい場合は true に */
+const EXCLUDE_FROM_BEST=false;
 
-      function calc(laps) {
-        const all = laps.map((l) => l.time);
-        const bestPool = EXCLUDE_FROM_BEST
-          ? laps.filter((l) => !l.ex).map((l) => l.time)
-          : all;
-        const avgPool = laps.filter((l) => !l.ex).map((l) => l.time);
-        return {
-          count: all.length,
-          excluded: all.length - avgPool.length,
-          best: bestPool.length ? Math.min(...bestPool) : null,
-          avg: avgPool.length
-            ? avgPool.reduce((a, b) => a + b, 0) / avgPool.length
-            : null,
-        };
-      }
+function calc(laps){
+ const all=laps.map(l=>l.time);
+ const bestPool=EXCLUDE_FROM_BEST?laps.filter(l=>!l.ex).map(l=>l.time):all;
+ const avgPool=laps.filter(l=>!l.ex).map(l=>l.time);
+ return{
+  count:all.length,
+  excluded:all.length-avgPool.length,
+  best:bestPool.length?Math.min(...bestPool):null,
+  avg:avgPool.length?avgPool.reduce((a,b)=>a+b,0)/avgPool.length:null
+ };
+}
 
-      /* ---------- サーキット名の候補 ---------- */
-      function trackNames() {
-        const last = {};
-        data.sessions.forEach((s) => {
-          if (!s.track) return;
-          if (!(s.track in last) || s.date > last[s.track])
-            last[s.track] = s.date;
-        });
-        return Object.keys(last).sort(
-          (a, b) => last[b].localeCompare(last[a]) || a.localeCompare(b),
-        );
-      }
-      function renderTrackSuggest() {
-        const names = trackNames();
-        const dl = $("trackList");
-        dl.innerHTML = "";
-        names.forEach((n) => {
-          const o = document.createElement("option");
-          o.value = n;
-          dl.appendChild(o);
-        });
-        const q = $("track").value.trim().toLowerCase();
-        const chips = $("trackChips");
-        chips.innerHTML = "";
-        names
-          .filter(
-            (n) => n.toLowerCase() !== q && (!q || n.toLowerCase().includes(q)),
-          )
-          .slice(0, 8)
-          .forEach((n) => {
-            const b = document.createElement("button");
-            b.type = "button";
-            b.className = "chip";
-            b.textContent = n;
-            b.onclick = () => {
-              $("track").value = n;
-              renderTrackSuggest();
-              $("sessionName").focus();
-            };
-            chips.appendChild(b);
-          });
-      }
-      $("track").addEventListener("input", renderTrackSuggest);
+/* ---------- 天気 ---------- */
+const WEATHERS=["晴れ","曇り","小雨","雨","雪"];
+const W_ICON={"晴れ":"☀️","曇り":"☁️","小雨":"🌦️","雨":"🌧️","雪":"❄️"};
+function wLabel(w){return w?((W_ICON[w]||"")+" "+w).trim():"";}
+function fillWeather(sel,val){
+ sel.innerHTML="";
+ const opts=[""].concat(WEATHERS);
+ if(val&&!opts.includes(val))opts.push(val);
+ opts.forEach(w=>{const o=document.createElement("option");o.value=w;o.textContent=w?wLabel(w):"未入力";sel.appendChild(o);});
+ sel.value=val||"";
+}
+fillWeather($("weather"),"");
 
-      /* ---------- セッション一覧 ---------- */
-      function ordered(mode) {
-        const arr = [...data.sessions];
-        if (mode === "date_desc")
-          arr.sort((a, b) => b.date.localeCompare(a.date));
-        else if (mode === "date_asc")
-          arr.sort((a, b) => a.date.localeCompare(b.date));
-        return arr;
-      }
-      function moveSession(id, dir) {
-        const i = data.sessions.findIndex((s) => s.id === id),
-          j = i + dir;
-        if (i < 0 || j < 0 || j >= data.sessions.length) return;
-        [data.sessions[i], data.sessions[j]] = [
-          data.sessions[j],
-          data.sessions[i],
-        ];
-        save();
-        render();
-      }
-      $("sortMode").onchange = (e) => {
-        const next = e.target.value;
-        if (next === "manual" && data.sortMode !== "manual") {
-          /* 現在の表示順をそのまま手動順の出発点にする */
-          data.sessions = ordered(data.sortMode);
-        }
-        data.sortMode = next;
-        save();
-        render();
-      };
-      function renderSessions() {
-        const box = $("sessions");
-        box.innerHTML = "";
-        $("sortMode").value = data.sortMode;
-        if (!data.sessions.length) {
-          box.innerHTML = '<div class="empty">まだ記録がありません</div>';
-          return;
-        }
-        const manual = data.sortMode === "manual";
-        const list = ordered(data.sortMode);
-        list.forEach((s, idx) => {
-          const el = document.createElement("div");
-          el.className = "session-item" + (s.id === selected ? " active" : "");
-          const st = calc(s.laps);
-          const best = st.best !== null ? fmt(st.best) + "秒" : "未記録";
-          const info = document.createElement("div");
-          info.className = "info";
-          const strong = document.createElement("strong");
-          strong.textContent = s.track + " · " + s.name;
-          const small = document.createElement("small");
-          small.textContent =
-            s.date + "　/　" + s.laps.length + "周　/　Best " + best;
-          info.append(strong, small);
-          el.appendChild(info);
-          if (manual) {
-            const mv = document.createElement("div");
-            mv.className = "move";
-            const up = document.createElement("button");
-            up.className = "secondary";
-            up.textContent = "▲";
-            up.disabled = idx === 0;
-            up.onclick = (e) => {
-              e.stopPropagation();
-              moveSession(s.id, -1);
-            };
-            const down = document.createElement("button");
-            down.className = "secondary";
-            down.textContent = "▼";
-            down.disabled = idx === list.length - 1;
-            down.onclick = (e) => {
-              e.stopPropagation();
-              moveSession(s.id, 1);
-            };
-            mv.append(up, down);
-            el.appendChild(mv);
-          }
-          el.onclick = () => {
-            selected = s.id;
-            render();
-          };
-          box.appendChild(el);
-        });
-      }
+/* ---------- 入力候補（サーキット名・カート） ---------- */
+function recent(field){
+ const last={};
+ data.sessions.forEach(s=>{
+  const v=(s[field]||"").trim();
+  if(!v)return;
+  if(!(v in last)||s.date>last[v])last[v]=s.date;
+ });
+ return Object.keys(last).sort((a,b)=>last[b].localeCompare(last[a])||a.localeCompare(b));
+}
+function suggest(inp,box,dl,names){
+ dl.innerHTML="";
+ names.forEach(n=>{const o=document.createElement("option");o.value=n;dl.appendChild(o);});
+ const q=inp.value.trim().toLowerCase();
+ box.innerHTML="";
+ names.filter(n=>n.toLowerCase()!==q&&(!q||n.toLowerCase().includes(q))).slice(0,8).forEach(n=>{
+  const b=document.createElement("button");
+  b.type="button";b.className="chip";b.textContent=n;
+  b.onclick=()=>{inp.value=n;renderSuggests();};
+  box.appendChild(b);
+ });
+}
+function renderSuggests(){
+ suggest($("track"),$("trackChips"),$("trackList"),recent("track"));
+ suggest($("kart"),$("kartChips"),$("kartList"),recent("kart"));
+}
+$("track").addEventListener("input",renderSuggests);
+$("kart").addEventListener("input",renderSuggests);
 
-      /* ---------- セッション詳細 ---------- */
-      function renderDetail() {
-        const s = session();
-        $("detail").hidden = !s;
-        if (!s) return;
-        $("detailTitle").textContent = s.name;
-        $("detailInfo").textContent = s.date + " ・ " + s.track;
-        const st = calc(s.laps);
-        $("count").textContent = st.count;
-        $("best").textContent = st.best !== null ? fmt(st.best) : "--";
-        $("average").textContent = st.avg !== null ? fmt(st.avg) : "--";
-        $("avgNote").textContent = st.excluded
-          ? "平均から除外中：" + st.excluded + "周"
-          : "";
-        const box = $("laps");
-        box.innerHTML = "";
-        if (!s.laps.length) {
-          box.innerHTML = '<div class="empty">まだラップがありません</div>';
-          return;
-        }
-        s.laps.forEach((l, i) => {
-          const isBest = st.best !== null && l.time === st.best;
-          const el = document.createElement("div");
-          el.className = "lap" + (l.ex ? " excluded" : "");
-          const info = document.createElement("div");
-          const strong = document.createElement("strong");
-          strong.textContent = fmt(l.time) + " 秒";
-          if (isBest && !l.ex) strong.classList.add("best");
-          const small = document.createElement("small");
-          small.textContent = "Lap " + (i + 1) + (isBest ? "  ★ BEST" : "");
-          if (l.ex) {
-            const tag = document.createElement("span");
-            tag.className = "tag";
-            tag.textContent = "平均除外";
-            small.appendChild(tag);
-          }
-          info.append(small, strong);
-          const actions = document.createElement("div");
-          actions.className = "actions";
-          const toggle = document.createElement("button");
-          toggle.className = "secondary";
-          toggle.textContent = l.ex ? "含める" : "除外";
-          toggle.onclick = () => {
-            if (l.ex) delete l.ex;
-            else l.ex = true;
-            save();
-            render();
-          };
-          const edit = document.createElement("button");
-          edit.className = "secondary";
-          edit.textContent = "修正";
-          edit.onclick = () => {
-            const v = prompt("新しいタイム（秒）", fmt(l.time));
-            if (v === null) return;
-            const n = Number(v);
-            if (!Number.isFinite(n) || n <= 0) {
-              alert("正しいタイムを入力してください");
-              return;
-            }
-            l.time = n;
-            save();
-            render();
-          };
-          const del = document.createElement("button");
-          del.className = "danger";
-          del.textContent = "削除";
-          del.onclick = () => {
-            if (confirm("このラップを削除しますか？")) {
-              s.laps.splice(i, 1);
-              save();
-              render();
-            }
-          };
-          actions.append(toggle, edit, del);
-          el.append(info, actions);
-          box.appendChild(el);
-        });
-      }
+/* ---------- グラフ（SVG） ---------- */
+function svgEl(tag,attrs,parent){
+ const e=document.createElementNS("http://www.w3.org/2000/svg",tag);
+ for(const k in attrs)e.setAttribute(k,attrs[k]);
+ if(parent)parent.appendChild(e);
+ return e;
+}
+function lineChart(box,cfg){
+ box.innerHTML="";
+ const W=480,H=240,L=50,R=12,T=14,B=30,n=cfg.n;
+ const vals=[];
+ cfg.series.forEach(s=>s.points.forEach(p=>vals.push(p.y)));
+ (cfg.hLines||[]).forEach(h=>vals.push(h.y));
+ if(!vals.length)return;
+ const min=Math.min(...vals),max=Math.max(...vals);
+ const pad=(max-min)*0.15||0.5;
+ const lo=min-pad,hi=max+pad;
+ const xp=i=>n<=1?L+(W-L-R)/2:L+(W-L-R)*i/(n-1);
+ const yp=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+ const svg=svgEl("svg",{viewBox:"0 0 "+W+" "+H,role:"img"});
+ for(let k=0;k<=4;k++){
+  const v=lo+(hi-lo)*k/4,y=yp(v);
+  svgEl("line",{x1:L,x2:W-R,y1:y,y2:y,stroke:"#303642","stroke-width":1},svg);
+  const t=svgEl("text",{x:L-6,y:y+5,"text-anchor":"end"},svg);t.textContent=v.toFixed(2);
+ }
+ const step=Math.ceil(n/6);
+ for(let i=0;i<n;i+=step){
+  const t=svgEl("text",{x:xp(i),y:H-8,"text-anchor":"middle"},svg);t.textContent=cfg.xLabel(i);
+ }
+ (cfg.hLines||[]).forEach(h=>{
+  const y=yp(h.y);
+  svgEl("line",{x1:L,x2:W-R,y1:y,y2:y,stroke:h.color,"stroke-width":1.5,"stroke-dasharray":"5 4"},svg);
+ });
+ const cap=document.createElement("div");
+ cap.className="sub chart-cap";
+ cap.textContent=cfg.hint||"点をタップすると詳細を表示";
+ cfg.series.forEach(s=>{
+  if(s.points.length>1){
+   svgEl("polyline",{points:s.points.map(p=>xp(p.x)+","+yp(p.y)).join(" "),fill:"none",stroke:s.color,"stroke-width":2,"stroke-linejoin":"round"},svg);
+  }
+  s.points.forEach(p=>{
+   const cx=xp(p.x),cy=yp(p.y);
+   if(p.best)svgEl("circle",{cx:cx,cy:cy,r:8,fill:"none",stroke:"#ffffff","stroke-width":1.5},svg);
+   svgEl("circle",{cx:cx,cy:cy,r:4.5,fill:p.hollow?"#1c2029":s.color,stroke:p.hollow?"#9ba5b5":s.color,"stroke-width":2},svg);
+   const hit=svgEl("circle",{cx:cx,cy:cy,r:14,fill:"transparent"},svg);
+   hit.addEventListener("click",()=>{cap.textContent=p.label;});
+  });
+ });
+ box.append(svg,cap);
+}
 
-      /* ---------- サーキット別成績 ---------- */
-      function renderTracks() {
-        const box = $("tracks");
-        box.innerHTML = "";
-        const map = {};
-        data.sessions.forEach((s) => {
-          const t =
-            map[s.track] ||
-            (map[s.track] = { laps: [], sessions: 0, last: "" });
-          t.laps.push(...s.laps);
-          t.sessions++;
-          if (s.date > t.last) t.last = s.date;
-        });
-        const names = Object.keys(map).sort(
-          (a, b) =>
-            map[b].last.localeCompare(map[a].last) || a.localeCompare(b),
-        );
-        if (!names.length) {
-          box.innerHTML = '<div class="empty">まだ記録がありません</div>';
-          return;
-        }
-        names.forEach((n) => {
-          const t = map[n],
-            st = calc(t.laps);
-          const card = document.createElement("div");
-          card.className = "track-card";
-          const name = document.createElement("div");
-          name.className = "name";
-          name.textContent = n;
-          const grid = document.createElement("div");
-          grid.className = "grid";
-          const mk = (label, val, cls) => {
-            const d = document.createElement("div");
-            const sm = document.createElement("small");
-            sm.textContent = label;
-            const v = document.createElement("span");
-            v.className = "val" + (cls ? " " + cls : "");
-            v.textContent = val;
-            d.append(sm, v);
-            return d;
-          };
-          grid.append(
-            mk("ベスト", st.best !== null ? fmt(st.best) : "--", "best"),
-            mk("平均", st.avg !== null ? fmt(st.avg) : "--"),
-          );
-          const meta = document.createElement("div");
-          meta.className = "meta";
-          meta.textContent =
-            t.sessions +
-            "セッション / " +
-            st.count +
-            "周" +
-            (st.excluded ? "（平均除外 " + st.excluded + "周）" : "") +
-            " / 最終 " +
-            t.last;
-          card.append(name, grid, meta);
-          box.appendChild(card);
-        });
-      }
+/* ---------- セッション一覧 ---------- */
+function ordered(mode){
+ const arr=[...data.sessions];
+ if(mode==="date_desc")arr.sort((a,b)=>b.date.localeCompare(a.date));
+ else if(mode==="date_asc")arr.sort((a,b)=>a.date.localeCompare(b.date));
+ return arr;
+}
+function moveSession(id,dir){
+ const i=data.sessions.findIndex(s=>s.id===id),j=i+dir;
+ if(i<0||j<0||j>=data.sessions.length)return;
+ [data.sessions[i],data.sessions[j]]=[data.sessions[j],data.sessions[i]];
+ save();render();
+}
+$("sortMode").onchange=e=>{
+ const next=e.target.value;
+ if(next==="manual"&&data.sortMode!=="manual"){
+  data.sessions=ordered(data.sortMode);
+ }
+ data.sortMode=next;save();render();
+};
+function renderSessions(){
+ const box=$("sessions");box.innerHTML="";
+ $("sortMode").value=data.sortMode;
+ if(!data.sessions.length){box.innerHTML='<div class="empty">まだ記録がありません</div>';return;}
+ const manual=data.sortMode==="manual";
+ const list=ordered(data.sortMode);
+ list.forEach((s,idx)=>{
+  const el=document.createElement("div");
+  el.className="session-item"+(s.id===selected?" active":"");
+  const st=calc(s.laps);
+  const best=st.best!==null?fmt(st.best)+"秒":"未記録";
+  const info=document.createElement("div");info.className="info";
+  const strong=document.createElement("strong");
+  strong.textContent=s.track+" · "+s.name;
+  const small=document.createElement("small");
+  small.textContent=s.date+"　/　"+s.laps.length+"周　/　Best "+best;
+  info.append(strong,small);
+  const extra=[wLabel(s.weather),s.kart?"🏎 "+s.kart:""].filter(Boolean).join("　");
+  if(extra){
+   const l2=document.createElement("small");l2.className="line2";l2.textContent=extra;
+   info.appendChild(l2);
+  }
+  el.appendChild(info);
+  if(manual){
+   const mv=document.createElement("div");mv.className="move";
+   const up=document.createElement("button");up.className="secondary";up.textContent="▲";up.disabled=idx===0;
+   up.onclick=e=>{e.stopPropagation();moveSession(s.id,-1);};
+   const down=document.createElement("button");down.className="secondary";down.textContent="▼";down.disabled=idx===list.length-1;
+   down.onclick=e=>{e.stopPropagation();moveSession(s.id,1);};
+   mv.append(up,down);el.appendChild(mv);
+  }
+  el.onclick=()=>{selected=s.id;render();};
+  box.appendChild(el);
+ });
+}
 
-      function render() {
-        renderSessions();
-        renderDetail();
-        renderTracks();
-        renderTrackSuggest();
-      }
+/* ---------- セッション詳細 ---------- */
+function renderDetail(){
+ const s=session();
+ $("detail").hidden=!s;
+ if(!s)return;
+ $("detailTitle").textContent=s.name;
+ $("detailInfo").textContent=s.date+" ・ "+s.track;
+ fillWeather($("dWeather"),s.weather||"");
+ $("dKart").value=s.kart||"";
+ const st=calc(s.laps);
+ $("count").textContent=st.count;
+ $("best").textContent=st.best!==null?fmt(st.best):"--";
+ $("average").textContent=st.avg!==null?fmt(st.avg):"--";
+ $("avgNote").textContent=st.excluded?("平均から除外中："+st.excluded+"周"):"";
 
-      /* ---------- 操作 ---------- */
-      $("create").onclick = () => {
-        const date = $("date").value,
-          track = $("track").value.trim(),
-          name = $("sessionName").value.trim();
-        if (!date || !track || !name) {
-          alert("日付・サーキット名・セッション名を入力してください");
-          return;
-        }
-        const s = { id: crypto.randomUUID(), date, track, name, laps: [] };
-        if (data.sortMode === "manual") data.sessions.unshift(s);
-        else data.sessions.push(s);
-        selected = s.id;
-        save();
-        $("sessionName").value = "";
-        render();
-      };
-      $("addLap").onclick = () => {
-        const s = session(),
-          v = Number($("lapTime").value);
-        if (!s) return;
-        if (!Number.isFinite(v) || v <= 0) {
-          alert("タイムを秒数で入力してください");
-          return;
-        }
-        s.laps.push({ time: v });
-        $("lapTime").value = "";
-        save();
-        render();
-      };
-      $("lapTime").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") $("addLap").click();
-      });
-      $("deleteSession").onclick = () => {
-        const s = session();
-        if (!s) return;
-        if (confirm("このセッションと全ラップを削除しますか？")) {
-          data.sessions = data.sessions.filter((x) => x.id !== selected);
-          selected = null;
-          save();
-          render();
-        }
-      };
-      $("export").onclick = () => {
-        const rows = [
-          [
-            "走行日",
-            "サーキット",
-            "セッション",
-            "周回",
-            "ラップタイム秒",
-            "平均除外",
-          ],
-        ];
-        ordered(data.sortMode).forEach((s) =>
-          s.laps.forEach((l, i) =>
-            rows.push([
-              s.date,
-              s.track,
-              s.name,
-              i + 1,
-              fmt(l.time),
-              l.ex ? "1" : "",
-            ]),
-          ),
-        );
-        if (rows.length === 1) {
-          alert("出力するラップ記録がありません");
-          return;
-        }
-        const csv =
-          "\uFEFF" +
-          rows
-            .map((r) =>
-              r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(","),
-            )
-            .join("\r\n");
-        const url = URL.createObjectURL(
-          new Blob([csv], { type: "text/csv;charset=utf-8" }),
-        );
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "kart-lap-log.csv";
-        a.click();
-        URL.revokeObjectURL(url);
-      };
-      if ("serviceWorker" in navigator && location.protocol !== "file:") {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      }
-      render();
-    </script>
-  </body>
+ const chartBox=$("lapChart");
+ if(s.laps.length>=2){
+  chartBox.hidden=false;
+  lineChart(chartBox,{
+   n:s.laps.length,
+   xLabel:i=>String(i+1),
+   hint:"点をタップで詳細　／　白点線＝平均　／　白抜き＝平均除外ラップ",
+   series:[{color:"#b7f34a",points:s.laps.map((l,i)=>({
+    x:i,y:l.time,hollow:!!l.ex,best:st.best!==null&&l.time===st.best,
+    label:"Lap "+(i+1)+"："+fmt(l.time)+"秒"+(l.ex?"（平均除外）":"")
+   }))}],
+   hLines:st.avg!==null?[{y:st.avg,color:"#ffffff"}]:[]
+  });
+ }else{
+  chartBox.hidden=true;chartBox.innerHTML="";
+ }
+
+ const box=$("laps");box.innerHTML="";
+ if(!s.laps.length){box.innerHTML='<div class="empty">まだラップがありません</div>';return;}
+ s.laps.forEach((l,i)=>{
+  const isBest=st.best!==null&&l.time===st.best;
+  const el=document.createElement("div");
+  el.className="lap"+(l.ex?" excluded":"");
+  const info=document.createElement("div");
+  const strong=document.createElement("strong");
+  strong.textContent=fmt(l.time)+" 秒";
+  if(isBest&&!l.ex)strong.classList.add("best");
+  const small=document.createElement("small");
+  small.textContent="Lap "+(i+1)+(isBest?"  ★ BEST":"");
+  if(l.ex){
+   const tag=document.createElement("span");tag.className="tag";tag.textContent="平均除外";
+   small.appendChild(tag);
+  }
+  info.append(small,strong);
+  const actions=document.createElement("div");actions.className="actions";
+  const toggle=document.createElement("button");toggle.className="secondary";
+  toggle.textContent=l.ex?"含める":"除外";
+  toggle.onclick=()=>{if(l.ex)delete l.ex;else l.ex=true;save();render();};
+  const edit=document.createElement("button");edit.className="secondary";edit.textContent="修正";
+  edit.onclick=()=>{
+   const v=prompt("新しいタイム（秒）",fmt(l.time));
+   if(v===null)return;
+   const n=Number(v);
+   if(!Number.isFinite(n)||n<=0){alert("正しいタイムを入力してください");return;}
+   l.time=n;save();render();
+  };
+  const del=document.createElement("button");del.className="danger";del.textContent="削除";
+  del.onclick=()=>{if(confirm("このラップを削除しますか？")){s.laps.splice(i,1);save();render();}};
+  actions.append(toggle,edit,del);el.append(info,actions);box.appendChild(el);
+ });
+}
+$("dWeather").onchange=e=>{const s=session();if(!s)return;s.weather=e.target.value;save();render();};
+$("dKart").onchange=e=>{const s=session();if(!s)return;s.kart=e.target.value.trim();save();render();};
+
+/* ---------- サーキット別成績 ---------- */
+function renderTracks(){
+ const box=$("tracks");box.innerHTML="";
+ const map={};
+ data.sessions.forEach(s=>{
+  const t=map[s.track]||(map[s.track]={laps:[],sessions:[],last:""});
+  t.laps.push(...s.laps);t.sessions.push(s);
+  if(s.date>t.last)t.last=s.date;
+ });
+ const names=Object.keys(map).sort((a,b)=>map[b].last.localeCompare(map[a].last)||a.localeCompare(b));
+ if(!names.length){box.innerHTML='<div class="empty">まだ記録がありません</div>';return;}
+ names.forEach(n=>{
+  const t=map[n],st=calc(t.laps);
+  const chrono=[...t.sessions].sort((a,b)=>a.date.localeCompare(b.date));
+  let bestInfo=null;
+  chrono.forEach(s=>{
+   const b=calc(s.laps).best;
+   if(b!==null&&(!bestInfo||b<bestInfo.time))bestInfo={time:b,date:s.date,name:s.name,kart:s.kart,weather:s.weather};
+  });
+  const card=document.createElement("div");card.className="track-card";
+  const name=document.createElement("div");name.className="name";name.textContent=n;
+  const grid=document.createElement("div");grid.className="grid";
+  const mk=(label,val,cls)=>{
+   const d=document.createElement("div");
+   const sm=document.createElement("small");sm.textContent=label;
+   const v=document.createElement("span");v.className="val"+(cls?" "+cls:"");v.textContent=val;
+   d.append(sm,v);return d;
+  };
+  grid.append(
+   mk("ベスト",st.best!==null?fmt(st.best):"--","best"),
+   mk("平均",st.avg!==null?fmt(st.avg):"--")
+  );
+  card.append(name,grid);
+  if(bestInfo){
+   const bd=document.createElement("div");bd.className="meta";
+   bd.textContent="ベスト達成："+bestInfo.date+" ・ "+bestInfo.name
+    +[bestInfo.weather?wLabel(bestInfo.weather):"",bestInfo.kart?"🏎 "+bestInfo.kart:""].filter(Boolean).map(x=>" ・ "+x).join("");
+   card.appendChild(bd);
+  }
+  const meta=document.createElement("div");meta.className="meta";
+  meta.textContent=t.sessions.length+"セッション / "+st.count+"周"+(st.excluded?"（平均除外 "+st.excluded+"周）":"")+" / 最終 "+t.last;
+  card.appendChild(meta);
+
+  const withLaps=chrono.filter(s=>s.laps.length);
+  if(withLaps.length){
+   const det=document.createElement("details");
+   if(openTracks.has(n))det.open=true;
+   det.addEventListener("toggle",()=>{if(det.open)openTracks.add(n);else openTracks.delete(n);});
+   const sum=document.createElement("summary");sum.textContent="📈 セッション別の推移グラフ";
+   const cb=document.createElement("div");cb.className="chart";
+   det.append(sum,cb);card.appendChild(det);
+   const bestPts=[],avgPts=[];
+   withLaps.forEach((s,i)=>{
+    const c=calc(s.laps);
+    const base=s.date+" "+s.name;
+    if(c.best!==null)bestPts.push({x:i,y:c.best,label:base+"　ベスト "+fmt(c.best)});
+    if(c.avg!==null)avgPts.push({x:i,y:c.avg,label:base+"　平均 "+fmt(c.avg)});
+   });
+   lineChart(cb,{
+    n:withLaps.length,
+    xLabel:i=>withLaps[i].date.slice(5).replace("-","/"),
+    hint:"緑＝セッションのベスト　／　白＝セッションの平均（点をタップで詳細）",
+    series:[
+     {color:"#ffffff",points:avgPts},
+     {color:"#b7f34a",points:bestPts}
+    ]
+   });
+  }
+  box.appendChild(card);
+ });
+}
+
+function render(){renderSessions();renderDetail();renderTracks();renderSuggests();}
+
+/* ---------- 操作 ---------- */
+$("create").onclick=()=>{
+ const date=$("date").value,track=$("track").value.trim(),name=$("sessionName").value.trim();
+ if(!date||!track||!name){alert("日付・サーキット名・セッション名を入力してください");return;}
+ const s={id:crypto.randomUUID(),date,track,name,weather:$("weather").value,kart:$("kart").value.trim(),laps:[]};
+ if(data.sortMode==="manual")data.sessions.unshift(s);else data.sessions.push(s);
+ selected=s.id;save();
+ $("sessionName").value="";render();
+};
+$("addLap").onclick=()=>{
+ const s=session(),v=Number($("lapTime").value);
+ if(!s)return;
+ if(!Number.isFinite(v)||v<=0){alert("タイムを秒数で入力してください");return;}
+ s.laps.push({time:v});$("lapTime").value="";save();render();
+};
+$("lapTime").addEventListener("keydown",e=>{if(e.key==="Enter")$("addLap").click();});
+$("deleteSession").onclick=()=>{
+ const s=session();if(!s)return;
+ if(confirm("このセッションと全ラップを削除しますか？")){
+  data.sessions=data.sessions.filter(x=>x.id!==selected);selected=null;save();render();
+ }
+};
+
+/* ---------- CSV 出力 ---------- */
+const CSV_HEAD=["走行日","サーキット","セッション","天気","カート","周回","ラップタイム秒","平均除外"];
+$("export").onclick=()=>{
+ const rows=[CSV_HEAD];
+ ordered(data.sortMode).forEach(s=>{
+  const w=s.weather||"",k=s.kart||"";
+  if(!s.laps.length)rows.push([s.date,s.track,s.name,w,k,"","",""]);
+  else s.laps.forEach((l,i)=>rows.push([s.date,s.track,s.name,w,k,i+1,fmt(l.time),l.ex?"1":""]));
+ });
+ if(rows.length===1){alert("出力する記録がありません");return;}
+ const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+ const a=document.createElement("a");a.href=url;a.download="kart-lap-log.csv";a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+
+/* ---------- CSV 読込 ---------- */
+function parseCSV(text){
+ text=text.replace(/^\uFEFF/,"");
+ const rows=[];let row=[],f="",q=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(q){
+   if(c==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}
+   else f+=c;
+  }else if(c==='"'){q=true;}
+  else if(c===','){row.push(f);f="";}
+  else if(c==="\n"||c==="\r"){
+   if(c==="\r"&&text[i+1]==="\n")i++;
+   row.push(f);f="";rows.push(row);row=[];
+  }else f+=c;
+ }
+ if(f!==""||row.length){row.push(f);rows.push(row);}
+ return rows.filter(r=>r.some(x=>x.trim()!==""));
+}
+function normDate(v){
+ const m=String(v).trim().match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);
+ return m?m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0"):null;
+}
+function importCSV(text){
+ const rows=parseCSV(text);
+ if(rows.length<2){alert("読み込めるデータがありません");return;}
+ const head=rows[0].map(h=>h.trim());
+ const col=nm=>head.indexOf(nm);
+ const c={date:col("走行日"),track:col("サーキット"),name:col("セッション"),weather:col("天気"),kart:col("カート"),time:col("ラップタイム秒"),ex:col("平均除外")};
+ if(c.date<0||c.track<0||c.name<0||c.time<0){alert("このアプリで出力したCSVの形式ではありません（ヘッダー行が必要です）");return;}
+ const groups=new Map();let skipped=0;
+ rows.slice(1).forEach(r=>{
+  const get=i=>(i>=0&&i<r.length)?r[i].trim():"";
+  const date=normDate(get(c.date)),track=get(c.track),name=get(c.name);
+  if(!date||!track||!name){skipped++;return;}
+  const key=[date,track,name].join("\u0001");
+  let g=groups.get(key);
+  if(!g){g={date:date,track:track,name:name,weather:"",kart:"",laps:[]};groups.set(key,g);}
+  if(get(c.weather))g.weather=get(c.weather);
+  if(get(c.kart))g.kart=get(c.kart);
+  const t=get(c.time);
+  if(t==="")return;
+  const v=Number(t);
+  if(!Number.isFinite(v)||v<=0){skipped++;return;}
+  const lap={time:v};
+  const ex=get(c.ex);
+  if(ex&&ex!=="0")lap.ex=true;
+  g.laps.push(lap);
+ });
+ if(!groups.size){alert("読み込める行がありませんでした");return;}
+ const find=g=>data.sessions.find(s=>s.date===g.date&&s.track===g.track&&s.name===g.name);
+ let add=0,over=0,lapCount=0;
+ groups.forEach(g=>{lapCount+=g.laps.length;if(find(g))over++;else add++;});
+ const msg=add+"セッションを追加、"+over+"セッションを上書き（計"+lapCount+"周）します。\n"
+  +"※同じ日付・サーキット・セッション名のセッションはCSVの内容で置き換わります。"
+  +(skipped?"\n（読み飛ばし "+skipped+"行）":"")+"\nよろしいですか？";
+ if(!confirm(msg))return;
+ groups.forEach(g=>{
+  const ex=find(g);
+  if(ex){
+   ex.laps=g.laps;
+   if(g.weather)ex.weather=g.weather;
+   if(g.kart)ex.kart=g.kart;
+  }else{
+   const s={id:crypto.randomUUID(),date:g.date,track:g.track,name:g.name,weather:g.weather,kart:g.kart,laps:g.laps};
+   if(data.sortMode==="manual")data.sessions.unshift(s);else data.sessions.push(s);
+  }
+ });
+ save();render();
+ alert("読み込みが完了しました");
+}
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=async e=>{
+ const f=e.target.files&&e.target.files[0];
+ if(!f)return;
+ let text;
+ try{text=await f.text();}catch(err){alert("ファイルを読み込めませんでした");e.target.value="";return;}
+ e.target.value="";
+ importCSV(text);
+};
+
+if("serviceWorker" in navigator && location.protocol!=="file:"){
+ navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+render();
+</script>
+</body>
 </html>
-<!-- GitHub　 Pages redeploy test -->
