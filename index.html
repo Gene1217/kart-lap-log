@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -25,7 +24,7 @@ button{border:0;border-radius:11px;padding:12px 15px;font-size:14px;font-weight:
 .primary{background:var(--accent);color:#111}
 .secondary{background:#303744;color:white}
 .danger{background:#48282d;color:#ffaaaa}
-button:disabled{opacity:.4}
+button:disabled{opacity:.3}
 .row{display:flex;gap:9px;align-items:center}
 .row>*{flex:1;min-width:0}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
@@ -37,12 +36,29 @@ button:disabled{opacity:.4}
 .lap:last-child{border-bottom:0}
 .lap strong{font-variant-numeric:tabular-nums;font-size:17px}
 .lap small{color:var(--muted)}
-.actions{display:flex;gap:6px}
+.lap.excluded strong{color:var(--muted);text-decoration:line-through}
+.tag{display:inline-block;font-size:10px;background:#3a3f4b;color:#cfd5df;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+.actions{display:flex;gap:6px;flex:none}
 .actions button{padding:8px 10px}
-.session-item{padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;cursor:pointer}
+.session-item{display:flex;align-items:center;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;cursor:pointer}
 .session-item.active{border-color:var(--accent);background:#252c20}
+.session-item .info{flex:1;min-width:0}
 .session-item strong{display:block}
 .session-item small{color:var(--muted)}
+.move{display:flex;flex-direction:column;gap:6px;flex:none}
+.move button{padding:5px 12px;font-size:13px;line-height:1}
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.toolbar label{margin:0;white-space:nowrap}
+.toolbar select{min-height:40px;padding:8px 10px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:#252b37;color:#dfe5ee;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.track-card{background:#11151c;border-radius:12px;padding:12px;margin:8px 0}
+.track-card .name{font-weight:700;margin-bottom:8px}
+.track-card .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.track-card .grid div{text-align:center}
+.track-card small{display:block;color:var(--muted);font-size:11px}
+.track-card .val{display:block;font-size:18px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+.track-card .meta{color:var(--muted);font-size:11px;margin-top:8px}
 .muted{color:var(--muted)}
 .empty{text-align:center;color:var(--muted);padding:24px 8px;font-size:14px}
 footer{padding:14px 0 30px;color:var(--muted);font-size:11px;text-align:center}
@@ -59,7 +75,9 @@ footer{padding:14px 0 30px;color:var(--muted);font-size:11px;text-align:center}
  <label for="date">走行日</label>
  <input id="date" type="date">
  <label for="track">サーキット名</label>
- <input id="track" placeholder="例：岡山国際カートコース">
+ <input id="track" list="trackList" autocomplete="off" placeholder="例：岡山国際カートコース">
+ <datalist id="trackList"></datalist>
+ <div class="chips" id="trackChips"></div>
  <label for="sessionName">セッション名</label>
  <input id="sessionName" placeholder="例：午前1本目">
  <div style="margin-top:14px"><button class="primary" id="create" style="width:100%">＋ セッションを作成</button></div>
@@ -67,6 +85,14 @@ footer{padding:14px 0 30px;color:var(--muted);font-size:11px;text-align:center}
 
 <section>
  <h2>走行セッション</h2>
+ <div class="toolbar">
+  <label for="sortMode">並び順</label>
+  <select id="sortMode">
+   <option value="date_desc">日付が新しい順</option>
+   <option value="date_asc">日付が古い順</option>
+   <option value="manual">手動（▲▼で並べ替え）</option>
+  </select>
+ </div>
  <div id="sessions"><div class="empty">まだ記録がありません</div></div>
 </section>
 
@@ -80,6 +106,7 @@ footer{padding:14px 0 30px;color:var(--muted);font-size:11px;text-align:center}
   <div class="stat"><small>平均</small><strong id="average">--</strong></div>
   <div class="stat"><small>周回数</small><strong id="count">0</strong></div>
  </div>
+ <div class="sub" id="avgNote"></div>
  <label for="lapTime">ラップタイム（秒）</label>
  <div class="row">
   <input id="lapTime" type="number" inputmode="decimal" step="0.001" min="1" placeholder="例：47.832">
@@ -89,55 +116,152 @@ footer{padding:14px 0 30px;color:var(--muted);font-size:11px;text-align:center}
  <div style="margin-top:18px"><h2>ラップ一覧</h2><div id="laps"><div class="empty">まだラップがありません</div></div></div>
 </section>
 
+<section>
+ <h2>サーキット別成績</h2>
+ <div id="tracks"><div class="empty">まだ記録がありません</div></div>
+</section>
+
 <footer>データはこのブラウザ内に保存されます。定期的にCSVでバックアップしてください。</footer>
 
 <script>
 const KEY="kartLapLog_v1";
-let data=JSON.parse(localStorage.getItem(KEY)||'{"sessions":[]}');
+let data=null;
+try{data=JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){data=null;}
+if(!data||!Array.isArray(data.sessions))data={sessions:[]};
+if(!["manual","date_desc","date_asc"].includes(data.sortMode))data.sortMode="date_desc";
 let selected=null;
 const $=id=>document.getElementById(id);
 const today=new Date();
 $("date").value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
+
 function save(){localStorage.setItem(KEY,JSON.stringify(data));}
 function fmt(n){return Number(n).toFixed(3);}
 function session(){return data.sessions.find(s=>s.id===selected);}
+
+/* ベストは除外ラップも含めて計算。除外ラップをベストからも外したい場合は true に */
+const EXCLUDE_FROM_BEST=false;
+
+function calc(laps){
+ const all=laps.map(l=>l.time);
+ const bestPool=EXCLUDE_FROM_BEST?laps.filter(l=>!l.ex).map(l=>l.time):all;
+ const avgPool=laps.filter(l=>!l.ex).map(l=>l.time);
+ return{
+  count:all.length,
+  excluded:all.length-avgPool.length,
+  best:bestPool.length?Math.min(...bestPool):null,
+  avg:avgPool.length?avgPool.reduce((a,b)=>a+b,0)/avgPool.length:null
+ };
+}
+
+/* ---------- サーキット名の候補 ---------- */
+function trackNames(){
+ const last={};
+ data.sessions.forEach(s=>{
+  if(!s.track)return;
+  if(!(s.track in last)||s.date>last[s.track])last[s.track]=s.date;
+ });
+ return Object.keys(last).sort((a,b)=>last[b].localeCompare(last[a])||a.localeCompare(b));
+}
+function renderTrackSuggest(){
+ const names=trackNames();
+ const dl=$("trackList");dl.innerHTML="";
+ names.forEach(n=>{const o=document.createElement("option");o.value=n;dl.appendChild(o);});
+ const q=$("track").value.trim().toLowerCase();
+ const chips=$("trackChips");chips.innerHTML="";
+ names.filter(n=>n.toLowerCase()!==q&&(!q||n.toLowerCase().includes(q))).slice(0,8).forEach(n=>{
+  const b=document.createElement("button");
+  b.type="button";b.className="chip";b.textContent=n;
+  b.onclick=()=>{$("track").value=n;renderTrackSuggest();$("sessionName").focus();};
+  chips.appendChild(b);
+ });
+}
+$("track").addEventListener("input",renderTrackSuggest);
+
+/* ---------- セッション一覧 ---------- */
+function ordered(mode){
+ const arr=[...data.sessions];
+ if(mode==="date_desc")arr.sort((a,b)=>b.date.localeCompare(a.date));
+ else if(mode==="date_asc")arr.sort((a,b)=>a.date.localeCompare(b.date));
+ return arr;
+}
+function moveSession(id,dir){
+ const i=data.sessions.findIndex(s=>s.id===id),j=i+dir;
+ if(i<0||j<0||j>=data.sessions.length)return;
+ [data.sessions[i],data.sessions[j]]=[data.sessions[j],data.sessions[i]];
+ save();render();
+}
+$("sortMode").onchange=e=>{
+ const next=e.target.value;
+ if(next==="manual"&&data.sortMode!=="manual"){
+  /* 現在の表示順をそのまま手動順の出発点にする */
+  data.sessions=ordered(data.sortMode);
+ }
+ data.sortMode=next;save();render();
+};
 function renderSessions(){
  const box=$("sessions");box.innerHTML="";
+ $("sortMode").value=data.sortMode;
  if(!data.sessions.length){box.innerHTML='<div class="empty">まだ記録がありません</div>';return;}
- [...data.sessions].sort((a,b)=>b.date.localeCompare(a.date)).forEach(s=>{
+ const manual=data.sortMode==="manual";
+ const list=ordered(data.sortMode);
+ list.forEach((s,idx)=>{
   const el=document.createElement("div");
   el.className="session-item"+(s.id===selected?" active":"");
-  const best=s.laps.length?fmt(Math.min(...s.laps.map(l=>l.time)))+"秒":"未記録";
-  el.innerHTML=`<strong></strong><small></small>`;
-  el.querySelector("strong").textContent=s.track+" · "+s.name;
-  el.querySelector("small").textContent=s.date+"　/　"+s.laps.length+"周　/　Best "+best;
+  const st=calc(s.laps);
+  const best=st.best!==null?fmt(st.best)+"秒":"未記録";
+  const info=document.createElement("div");info.className="info";
+  const strong=document.createElement("strong");
+  strong.textContent=s.track+" · "+s.name;
+  const small=document.createElement("small");
+  small.textContent=s.date+"　/　"+s.laps.length+"周　/　Best "+best;
+  info.append(strong,small);
+  el.appendChild(info);
+  if(manual){
+   const mv=document.createElement("div");mv.className="move";
+   const up=document.createElement("button");up.className="secondary";up.textContent="▲";up.disabled=idx===0;
+   up.onclick=e=>{e.stopPropagation();moveSession(s.id,-1);};
+   const down=document.createElement("button");down.className="secondary";down.textContent="▼";down.disabled=idx===list.length-1;
+   down.onclick=e=>{e.stopPropagation();moveSession(s.id,1);};
+   mv.append(up,down);el.appendChild(mv);
+  }
   el.onclick=()=>{selected=s.id;render();};
   box.appendChild(el);
  });
 }
+
+/* ---------- セッション詳細 ---------- */
 function renderDetail(){
  const s=session();
  $("detail").hidden=!s;
  if(!s)return;
  $("detailTitle").textContent=s.name;
  $("detailInfo").textContent=s.date+" ・ "+s.track;
- const times=s.laps.map(l=>l.time);
- $("count").textContent=times.length;
- $("best").textContent=times.length?fmt(Math.min(...times)):"--";
- $("average").textContent=times.length?fmt(times.reduce((a,b)=>a+b,0)/times.length):"--";
+ const st=calc(s.laps);
+ $("count").textContent=st.count;
+ $("best").textContent=st.best!==null?fmt(st.best):"--";
+ $("average").textContent=st.avg!==null?fmt(st.avg):"--";
+ $("avgNote").textContent=st.excluded?("平均から除外中："+st.excluded+"周"):"";
  const box=$("laps");box.innerHTML="";
  if(!s.laps.length){box.innerHTML='<div class="empty">まだラップがありません</div>';return;}
- const best=Math.min(...times);
  s.laps.forEach((l,i)=>{
-  const el=document.createElement("div");el.className="lap";
+  const isBest=st.best!==null&&l.time===st.best;
+  const el=document.createElement("div");
+  el.className="lap"+(l.ex?" excluded":"");
   const info=document.createElement("div");
   const strong=document.createElement("strong");
   strong.textContent=fmt(l.time)+" 秒";
-  if(l.time===best)strong.className="best";
+  if(isBest&&!l.ex)strong.classList.add("best");
   const small=document.createElement("small");
-  small.textContent="Lap "+(i+1)+(l.time===best?"  ★ BEST":"");
+  small.textContent="Lap "+(i+1)+(isBest?"  ★ BEST":"");
+  if(l.ex){
+   const tag=document.createElement("span");tag.className="tag";tag.textContent="平均除外";
+   small.appendChild(tag);
+  }
   info.append(small,strong);
   const actions=document.createElement("div");actions.className="actions";
+  const toggle=document.createElement("button");toggle.className="secondary";
+  toggle.textContent=l.ex?"含める":"除外";
+  toggle.onclick=()=>{if(l.ex)delete l.ex;else l.ex=true;save();render();};
   const edit=document.createElement("button");edit.className="secondary";edit.textContent="修正";
   edit.onclick=()=>{
    const v=prompt("新しいタイム（秒）",fmt(l.time));
@@ -148,15 +272,51 @@ function renderDetail(){
   };
   const del=document.createElement("button");del.className="danger";del.textContent="削除";
   del.onclick=()=>{if(confirm("このラップを削除しますか？")){s.laps.splice(i,1);save();render();}};
-  actions.append(edit,del);el.append(info,actions);box.appendChild(el);
+  actions.append(toggle,edit,del);el.append(info,actions);box.appendChild(el);
  });
 }
-function render(){renderSessions();renderDetail();}
+
+/* ---------- サーキット別成績 ---------- */
+function renderTracks(){
+ const box=$("tracks");box.innerHTML="";
+ const map={};
+ data.sessions.forEach(s=>{
+  const t=map[s.track]||(map[s.track]={laps:[],sessions:0,last:""});
+  t.laps.push(...s.laps);t.sessions++;
+  if(s.date>t.last)t.last=s.date;
+ });
+ const names=Object.keys(map).sort((a,b)=>map[b].last.localeCompare(map[a].last)||a.localeCompare(b));
+ if(!names.length){box.innerHTML='<div class="empty">まだ記録がありません</div>';return;}
+ names.forEach(n=>{
+  const t=map[n],st=calc(t.laps);
+  const card=document.createElement("div");card.className="track-card";
+  const name=document.createElement("div");name.className="name";name.textContent=n;
+  const grid=document.createElement("div");grid.className="grid";
+  const mk=(label,val,cls)=>{
+   const d=document.createElement("div");
+   const sm=document.createElement("small");sm.textContent=label;
+   const v=document.createElement("span");v.className="val"+(cls?" "+cls:"");v.textContent=val;
+   d.append(sm,v);return d;
+  };
+  grid.append(
+   mk("ベスト",st.best!==null?fmt(st.best):"--","best"),
+   mk("平均",st.avg!==null?fmt(st.avg):"--")
+  );
+  const meta=document.createElement("div");meta.className="meta";
+  meta.textContent=t.sessions+"セッション / "+st.count+"周"+(st.excluded?"（平均除外 "+st.excluded+"周）":"")+" / 最終 "+t.last;
+  card.append(name,grid,meta);box.appendChild(card);
+ });
+}
+
+function render(){renderSessions();renderDetail();renderTracks();renderTrackSuggest();}
+
+/* ---------- 操作 ---------- */
 $("create").onclick=()=>{
  const date=$("date").value,track=$("track").value.trim(),name=$("sessionName").value.trim();
  if(!date||!track||!name){alert("日付・サーキット名・セッション名を入力してください");return;}
  const s={id:crypto.randomUUID(),date,track,name,laps:[]};
- data.sessions.push(s);selected=s.id;save();
+ if(data.sortMode==="manual")data.sessions.unshift(s);else data.sessions.push(s);
+ selected=s.id;save();
  $("sessionName").value="";render();
 };
 $("addLap").onclick=()=>{
@@ -173,8 +333,8 @@ $("deleteSession").onclick=()=>{
  }
 };
 $("export").onclick=()=>{
- const rows=[["走行日","サーキット","セッション","周回","ラップタイム秒"]];
- data.sessions.forEach(s=>s.laps.forEach((l,i)=>rows.push([s.date,s.track,s.name,i+1,fmt(l.time)])));
+ const rows=[["走行日","サーキット","セッション","周回","ラップタイム秒","平均除外"]];
+ ordered(data.sortMode).forEach(s=>s.laps.forEach((l,i)=>rows.push([s.date,s.track,s.name,i+1,fmt(l.time),l.ex?"1":""])));
  if(rows.length===1){alert("出力するラップ記録がありません");return;}
  const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
