@@ -1,4 +1,4 @@
-const CACHE = "kart-lap-log-v4";
+const CACHE = "kart-lap-log-v5";
 const FILES = [
   "./",
   "./index.html",
