@@ -101,6 +101,22 @@
       input::-webkit-date-and-time-value {
         text-align: left;
       }
+      #detailInfo {
+        white-space: pre-line;
+        line-height: 1.5;
+      }
+      .lapbar {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        margin: 14px -16px 0;
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        background: var(--panel);
+        border-top: 1px solid var(--line);
+      }
+      .lapbar .row button {
+        flex: none;
+      }
       button {
         border: 0;
         border-radius: 11px;
@@ -416,7 +432,9 @@
           <h2 id="detailTitle">セッション</h2>
           <div class="sub" id="detailInfo"></div>
         </div>
-        <button class="danger" id="deleteSession">削除</button>
+        <button class="secondary" id="closeDetail" style="flex: none">
+          閉じる
+        </button>
       </div>
       <div class="row">
         <div>
@@ -446,20 +464,28 @@
       </div>
       <div class="sub" id="avgNote"></div>
       <div class="chart" id="lapChart" hidden></div>
-      <label for="lapTime">ラップタイム（秒）</label>
-      <div class="row">
-        <input
-          id="lapTime"
-          type="number"
-          inputmode="decimal"
-          step="0.001"
-          min="1"
-        />
-        <button class="primary" id="addLap">＋ 追加</button>
-      </div>
       <div style="margin-top: 18px">
         <h2>ラップ一覧</h2>
         <div id="laps"><div class="empty">まだラップがありません</div></div>
+      </div>
+      <div class="lapbar">
+        <div class="row">
+          <input
+            id="lapTime"
+            type="number"
+            inputmode="decimal"
+            step="0.001"
+            min="1"
+            placeholder="ラップタイム（秒）"
+            aria-label="ラップタイム（秒）"
+          />
+          <button class="primary" id="addLap">＋ 追加</button>
+        </div>
+      </div>
+      <div style="margin-top: 16px">
+        <button class="danger" id="deleteSession" style="width: 100%">
+          このセッションを削除
+        </button>
       </div>
     </section>
 
@@ -804,7 +830,7 @@
             el.appendChild(mv);
           }
           el.onclick = () => {
-            selected = s.id;
+            selected = selected === s.id ? null : s.id;
             render();
           };
           box.appendChild(el);
@@ -817,7 +843,7 @@
         $("detail").hidden = !s;
         if (!s) return;
         $("detailTitle").textContent = s.name;
-        $("detailInfo").textContent = s.date + " ・ " + s.track;
+        $("detailInfo").textContent = s.date + "\n" + s.track;
         fillSurface($("dSurface"), s.surface || "");
         $("dKart").value = s.kart || "";
         const st = calc(s.laps);
@@ -1125,6 +1151,10 @@
       $("lapTime").addEventListener("keydown", (e) => {
         if (e.key === "Enter") $("addLap").click();
       });
+      $("closeDetail").onclick = () => {
+        selected = null;
+        render();
+      };
       $("deleteSession").onclick = () => {
         const s = session();
         if (!s) return;
