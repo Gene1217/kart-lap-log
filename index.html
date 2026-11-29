@@ -101,9 +101,37 @@
       input::-webkit-date-and-time-value {
         text-align: left;
       }
+      [hidden] {
+        display: none !important;
+      }
       #detailInfo {
         white-space: pre-line;
         line-height: 1.5;
+      }
+      #newSession > summary {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+        list-style: none;
+      }
+      #newSession > summary::-webkit-details-marker {
+        display: none;
+      }
+      #newSession > summary::after {
+        content: "＋";
+        color: var(--muted);
+        font-size: 20px;
+        font-weight: 700;
+      }
+      #newSession[open] > summary::after {
+        content: "－";
+      }
+      #newSession > summary h2 {
+        margin: 0;
+      }
+      #newSession[open] > summary h2 {
+        margin-bottom: 6px;
       }
       .lapbar {
         position: sticky;
@@ -114,7 +142,7 @@
         background: var(--panel);
         border-top: 1px solid var(--line);
       }
-      .lapbar .row button {
+      .lapbar .addrow button {
         flex: none;
       }
       button {
@@ -391,27 +419,29 @@
     </header>
 
     <section>
-      <h2>新しいセッション</h2>
-      <label for="date">走行日</label>
-      <input id="date" type="date" />
-      <label for="track">サーキット名</label>
-      <input id="track" list="trackList" autocomplete="off" />
-      <datalist id="trackList"></datalist>
-      <div class="chips" id="trackChips"></div>
-      <label for="surface">路面状況</label>
-      <select id="surface"></select>
-      <label for="kart">カートの種類</label>
-      <input id="kart" list="kartList" autocomplete="off" />
-      <datalist id="kartList"></datalist>
-      <div class="chips" id="kartChips"></div>
-      <label for="sessionName">セッション名</label>
-      <input id="sessionName" />
-      <div style="margin-top: 14px">
-        <button class="primary" id="create" style="width: 100%">
-          ＋ セッションを作成
-        </button>
-      </div>
+      <details id="newSession">
+        <summary><h2>新しいセッション</h2></summary>
+        <label for="date">走行日</label>
+        <input id="date" type="date" />
+        <label for="track">サーキット名</label>
+        <input id="track" list="trackList" autocomplete="off" />
+        <div class="chips" id="trackChips"></div>
+        <label for="surface">路面状況</label>
+        <select id="surface"></select>
+        <label for="kart">カートの種類</label>
+        <input id="kart" list="kartList" autocomplete="off" />
+        <div class="chips" id="kartChips"></div>
+        <label for="sessionName">セッション名</label>
+        <input id="sessionName" />
+        <div style="margin-top: 14px">
+          <button class="primary" id="create" style="width: 100%">
+            ＋ セッションを作成
+          </button>
+        </div>
+      </details>
     </section>
+    <datalist id="trackList"></datalist>
+    <datalist id="kartList"></datalist>
 
     <section>
       <h2>走行セッション</h2>
@@ -432,23 +462,30 @@
           <h2 id="detailTitle">セッション</h2>
           <div class="sub" id="detailInfo"></div>
         </div>
-        <button class="secondary" id="closeDetail" style="flex: none">
-          閉じる
-        </button>
-      </div>
-      <div class="row">
-        <div>
-          <label for="dSurface">路面状況</label
-          ><select id="dSurface"></select>
+        <div class="hbtns" id="viewBtns" style="flex: none">
+          <button class="secondary" id="editBtn">編集</button>
+          <button class="secondary" id="closeDetail">閉じる</button>
         </div>
-        <div>
-          <label for="dKart">カートの種類</label
-          ><input
-            id="dKart"
-            list="kartList"
-            autocomplete="off"
-            placeholder="未入力"
-          />
+      </div>
+      <div class="sub" id="editHint" style="color: var(--accent)" hidden>
+        編集中：「確定」を押すまで保存されません
+      </div>
+      <div id="editFields" hidden>
+        <label for="eDate">走行日</label>
+        <input id="eDate" type="date" />
+        <label for="eTrack">サーキット名</label>
+        <input id="eTrack" list="trackList" autocomplete="off" />
+        <label for="eName">セッション名</label>
+        <input id="eName" />
+        <div class="row">
+          <div>
+            <label for="eSurface">路面状況</label
+            ><select id="eSurface"></select>
+          </div>
+          <div>
+            <label for="eKart">カートの種類</label
+            ><input id="eKart" list="kartList" autocomplete="off" />
+          </div>
         </div>
       </div>
       <div class="stats">
@@ -468,8 +505,13 @@
         <h2>ラップ一覧</h2>
         <div id="laps"><div class="empty">まだラップがありません</div></div>
       </div>
-      <div class="lapbar">
-        <div class="row">
+      <div id="deleteWrap" style="margin-top: 16px" hidden>
+        <button class="danger" id="deleteSession" style="width: 100%">
+          このセッションを削除
+        </button>
+      </div>
+      <div class="lapbar" id="editBar" hidden>
+        <div class="row addrow">
           <input
             id="lapTime"
             type="number"
@@ -481,11 +523,10 @@
           />
           <button class="primary" id="addLap">＋ 追加</button>
         </div>
-      </div>
-      <div style="margin-top: 16px">
-        <button class="danger" id="deleteSession" style="width: 100%">
-          このセッションを削除
-        </button>
+        <div class="row" style="margin-top: 8px">
+          <button class="secondary" id="cancelEdit">キャンセル</button>
+          <button class="primary" id="confirmEdit">確定</button>
+        </div>
       </div>
     </section>
 
@@ -830,6 +871,8 @@
             el.appendChild(mv);
           }
           el.onclick = () => {
+            if (editing && selected === s.id) return;
+            if (!leaveEdit()) return;
             selected = selected === s.id ? null : s.id;
             render();
           };
@@ -837,16 +880,69 @@
         });
       }
 
-      /* ---------- セッション詳細 ---------- */
+      /* ---------- セッション詳細（閲覧／編集） ---------- */
+      let editing = false,
+        draft = null,
+        draftBase = "";
+      function isDirty() {
+        return editing && draft && JSON.stringify(draft) !== draftBase;
+      }
+      function leaveEdit() {
+        if (!editing) return true;
+        if (
+          isDirty() &&
+          !confirm("編集中の内容はまだ保存されていません。破棄しますか？")
+        )
+          return false;
+        editing = false;
+        draft = null;
+        draftBase = "";
+        return true;
+      }
+      function startEdit() {
+        const s = session();
+        if (!s) return;
+        draft = {
+          date: s.date,
+          track: s.track,
+          name: s.name,
+          surface: s.surface || "",
+          kart: s.kart || "",
+          laps: JSON.parse(JSON.stringify(s.laps)),
+        };
+        draftBase = JSON.stringify(draft);
+        editing = true;
+        render();
+      }
       function renderDetail() {
         const s = session();
         $("detail").hidden = !s;
-        if (!s) return;
-        $("detailTitle").textContent = s.name;
-        $("detailInfo").textContent = s.date + "\n" + s.track;
-        fillSurface($("dSurface"), s.surface || "");
-        $("dKart").value = s.kart || "";
-        const st = calc(s.laps);
+        if (!s) {
+          editing = false;
+          draft = null;
+          draftBase = "";
+          return;
+        }
+        const v = editing && draft ? draft : s;
+        $("detailTitle").textContent = v.name;
+        const extra = [v.surface, v.kart ? "🏎 " + v.kart : ""]
+          .filter(Boolean)
+          .join("　");
+        $("detailInfo").textContent =
+          v.date + "\n" + v.track + (extra ? "\n" + extra : "");
+        $("viewBtns").hidden = editing;
+        $("editHint").hidden = !editing;
+        $("editFields").hidden = !editing;
+        $("editBar").hidden = !editing;
+        $("deleteWrap").hidden = !editing;
+        if (editing) {
+          $("eDate").value = v.date;
+          $("eTrack").value = v.track;
+          $("eName").value = v.name;
+          fillSurface($("eSurface"), v.surface || "");
+          $("eKart").value = v.kart || "";
+        }
+        const st = calc(v.laps);
         $("count").textContent = st.count;
         $("best").textContent = st.best !== null ? fmt(st.best) : "--";
         $("average").textContent = st.avg !== null ? fmt(st.avg) : "--";
@@ -855,16 +951,16 @@
           : "";
 
         const chartBox = $("lapChart");
-        if (s.laps.length >= 2) {
+        if (v.laps.length >= 2) {
           chartBox.hidden = false;
           lineChart(chartBox, {
-            n: s.laps.length,
+            n: v.laps.length,
             xLabel: (i) => String(i + 1),
             hint: "点をタップで詳細　／　白点線＝平均　／　白抜き＝平均除外ラップ",
             series: [
               {
                 color: "#b7f34a",
-                points: s.laps.map((l, i) => ({
+                points: v.laps.map((l, i) => ({
                   x: i,
                   y: l.time,
                   hollow: !!l.ex,
@@ -888,11 +984,11 @@
 
         const box = $("laps");
         box.innerHTML = "";
-        if (!s.laps.length) {
+        if (!v.laps.length) {
           box.innerHTML = '<div class="empty">まだラップがありません</div>';
           return;
         }
-        s.laps.forEach((l, i) => {
+        v.laps.forEach((l, i) => {
           const isBest = st.best !== null && l.time === st.best;
           const el = document.createElement("div");
           el.className = "lap" + (l.ex ? " excluded" : "");
@@ -911,61 +1007,63 @@
             tag.textContent = "平均除外";
             info.appendChild(tag);
           }
-          const actions = document.createElement("div");
-          actions.className = "actions";
-          const toggle = document.createElement("button");
-          toggle.className = "secondary";
-          toggle.textContent = l.ex ? "含める" : "除外";
-          toggle.onclick = () => {
-            if (l.ex) delete l.ex;
-            else l.ex = true;
-            save();
-            render();
-          };
-          const edit = document.createElement("button");
-          edit.className = "secondary";
-          edit.textContent = "修正";
-          edit.onclick = () => {
-            const v = prompt("新しいタイム（秒）", fmt(l.time));
-            if (v === null) return;
-            const n = Number(v);
-            if (!Number.isFinite(n) || n <= 0) {
-              alert("正しいタイムを入力してください");
-              return;
-            }
-            l.time = n;
-            save();
-            render();
-          };
-          const del = document.createElement("button");
-          del.className = "danger";
-          del.textContent = "削除";
-          del.onclick = () => {
-            if (confirm("このラップを削除しますか？")) {
-              s.laps.splice(i, 1);
-              save();
+          el.appendChild(info);
+          if (editing) {
+            const actions = document.createElement("div");
+            actions.className = "actions";
+            const toggle = document.createElement("button");
+            toggle.className = "secondary";
+            toggle.textContent = l.ex ? "含める" : "除外";
+            toggle.onclick = () => {
+              if (l.ex) delete l.ex;
+              else l.ex = true;
               render();
-            }
-          };
-          actions.append(toggle, edit, del);
-          el.append(info, actions);
+            };
+            const edit = document.createElement("button");
+            edit.className = "secondary";
+            edit.textContent = "修正";
+            edit.onclick = () => {
+              const val = prompt("新しいタイム（秒）", fmt(l.time));
+              if (val === null) return;
+              const n = Number(val);
+              if (!Number.isFinite(n) || n <= 0) {
+                alert("正しいタイムを入力してください");
+                return;
+              }
+              l.time = n;
+              render();
+            };
+            const del = document.createElement("button");
+            del.className = "danger";
+            del.textContent = "削除";
+            del.onclick = () => {
+              draft.laps.splice(i, 1);
+              render();
+            };
+            actions.append(toggle, edit, del);
+            el.appendChild(actions);
+          }
           box.appendChild(el);
         });
       }
-      $("dSurface").onchange = (e) => {
-        const s = session();
-        if (!s) return;
-        s.surface = e.target.value;
-        save();
-        render();
-      };
-      $("dKart").onchange = (e) => {
-        const s = session();
-        if (!s) return;
-        s.kart = e.target.value.trim();
-        save();
-        render();
-      };
+      $("eDate").addEventListener("input", (e) => {
+        if (draft) draft.date = e.target.value;
+      });
+      $("eDate").addEventListener("change", (e) => {
+        if (draft) draft.date = e.target.value;
+      });
+      $("eTrack").addEventListener("input", (e) => {
+        if (draft) draft.track = e.target.value;
+      });
+      $("eName").addEventListener("input", (e) => {
+        if (draft) draft.name = e.target.value;
+      });
+      $("eSurface").addEventListener("change", (e) => {
+        if (draft) draft.surface = e.target.value;
+      });
+      $("eKart").addEventListener("input", (e) => {
+        if (draft) draft.kart = e.target.value;
+      });
 
       /* ---------- サーキット別成績 ---------- */
       function renderTracks() {
@@ -1119,6 +1217,7 @@
           alert("日付・サーキット名・セッション名を入力してください");
           return;
         }
+        if (!leaveEdit()) return;
         const s = {
           id: crypto.randomUUID(),
           date,
@@ -1133,34 +1232,84 @@
         selected = s.id;
         save();
         $("sessionName").value = "";
+        $("newSession").open = false;
+        startEdit();
+      };
+      $("editBtn").onclick = startEdit;
+      $("closeDetail").onclick = () => {
+        if (!leaveEdit()) return;
+        selected = null;
+        render();
+      };
+      $("cancelEdit").onclick = () => {
+        if (leaveEdit()) render();
+      };
+      $("confirmEdit").onclick = () => {
+        const s = session();
+        if (!editing || !draft || !s) return;
+        const d = draft;
+        const date = d.date,
+          track = (d.track || "").trim(),
+          name = (d.name || "").trim();
+        if (!date || !track || !name) {
+          alert("走行日・サーキット名・セッション名を入力してください");
+          return;
+        }
+        const raw = $("lapTime").value;
+        if (raw !== "") {
+          const v = Number(raw);
+          if (!Number.isFinite(v) || v <= 0) {
+            alert(
+              "ラップタイム欄の値が正しくありません。修正するか空にしてください",
+            );
+            return;
+          }
+          if (
+            !confirm(
+              "入力中のタイム " +
+                fmt(v) +
+                " 秒がまだ追加されていません。追加して確定しますか？",
+            )
+          )
+            return;
+          d.laps.push({ time: v });
+          $("lapTime").value = "";
+        }
+        s.date = date;
+        s.track = track;
+        s.name = name;
+        s.surface = d.surface || "";
+        s.kart = (d.kart || "").trim();
+        s.laps = d.laps;
+        editing = false;
+        draft = null;
+        draftBase = "";
+        save();
         render();
       };
       $("addLap").onclick = () => {
-        const s = session(),
-          v = Number($("lapTime").value);
-        if (!s) return;
+        if (!editing || !draft) return;
+        const v = Number($("lapTime").value);
         if (!Number.isFinite(v) || v <= 0) {
           alert("タイムを秒数で入力してください");
           return;
         }
-        s.laps.push({ time: v });
+        draft.laps.push({ time: v });
         $("lapTime").value = "";
-        save();
         render();
       };
       $("lapTime").addEventListener("keydown", (e) => {
         if (e.key === "Enter") $("addLap").click();
       });
-      $("closeDetail").onclick = () => {
-        selected = null;
-        render();
-      };
       $("deleteSession").onclick = () => {
         const s = session();
         if (!s) return;
         if (confirm("このセッションと全ラップを削除しますか？")) {
           data.sessions = data.sessions.filter((x) => x.id !== selected);
           selected = null;
+          editing = false;
+          draft = null;
+          draftBase = "";
           save();
           render();
         }
@@ -1375,7 +1524,11 @@
         render();
         alert("読み込みが完了しました");
       }
-      $("importBtn").onclick = () => $("importFile").click();
+      $("importBtn").onclick = () => {
+        if (!leaveEdit()) return;
+        render();
+        $("importFile").click();
+      };
       $("importFile").onchange = async (e) => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
