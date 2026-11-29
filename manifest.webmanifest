@@ -1,0 +1,11 @@
+
+{
+  "name": "Kart Lap Log",
+  "short_name": "Kart Lap",
+  "lang": "ja",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#111318",
+  "theme_color": "#111318",
+  "orientation": "portrait"
+}

@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kart Lap Log">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Kart Lap Log</title>
+<style>
+:root{color-scheme:dark;--bg:#111318;--panel:#1c2029;--line:#303642;--muted:#9ba5b5;--accent:#b7f34a;--red:#ff7272}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#f5f6f8;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);max-width:680px;margin-inline:auto}
+header{padding:24px 0 16px;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:23px;margin:0;letter-spacing:.3px}
+h2{font-size:17px;margin:0 0 14px}
+.sub{font-size:12px;color:var(--muted);margin-top:5px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+label{display:block;color:var(--muted);font-size:12px;margin:12px 0 6px}
+input,select{width:100%;background:#11151c;color:white;border:1px solid var(--line);border-radius:10px;padding:13px;font-size:16px;min-height:46px}
+button{border:0;border-radius:11px;padding:12px 15px;font-size:14px;font-weight:700;cursor:pointer}
+.primary{background:var(--accent);color:#111}
+.secondary{background:#303744;color:white}
+.danger{background:#48282d;color:#ffaaaa}
+button:disabled{opacity:.4}
+.row{display:flex;gap:9px;align-items:center}
+.row>*{flex:1;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.stat{background:#11151c;border-radius:12px;padding:12px 8px;text-align:center}
+.stat small{display:block;color:var(--muted);font-size:11px}
+.stat strong{display:block;font-size:19px;margin-top:5px;font-variant-numeric:tabular-nums}
+.best{color:var(--accent)}
+.lap{display:flex;justify-content:space-between;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line);gap:8px}
+.lap:last-child{border-bottom:0}
+.lap strong{font-variant-numeric:tabular-nums;font-size:17px}
+.lap small{color:var(--muted)}
+.actions{display:flex;gap:6px}
+.actions button{padding:8px 10px}
+.session-item{padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;cursor:pointer}
+.session-item.active{border-color:var(--accent);background:#252c20}
+.session-item strong{display:block}
+.session-item small{color:var(--muted)}
+.muted{color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:24px 8px;font-size:14px}
+footer{padding:14px 0 30px;color:var(--muted);font-size:11px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>🏁 Kart Lap Log</h1><div class="sub">カート走行記録</div></div>
+ <button class="secondary" id="export">CSV出力</button>
+</header>
+
+<section>
+ <h2>新しいセッション</h2>
+ <label for="date">走行日</label>
+ <input id="date" type="date">
+ <label for="track">サーキット名</label>
+ <input id="track" placeholder="例：岡山国際カートコース">
+ <label for="sessionName">セッション名</label>
+ <input id="sessionName" placeholder="例：午前1本目">
+ <div style="margin-top:14px"><button class="primary" id="create" style="width:100%">＋ セッションを作成</button></div>
+</section>
+
+<section>
+ <h2>走行セッション</h2>
+ <div id="sessions"><div class="empty">まだ記録がありません</div></div>
+</section>
+
+<section id="detail" hidden>
+ <div class="row">
+  <div><h2 id="detailTitle">セッション</h2><div class="sub" id="detailInfo"></div></div>
+  <button class="danger" id="deleteSession">削除</button>
+ </div>
+ <div class="stats">
+  <div class="stat"><small>ベスト</small><strong class="best" id="best">--</strong></div>
+  <div class="stat"><small>平均</small><strong id="average">--</strong></div>
+  <div class="stat"><small>周回数</small><strong id="count">0</strong></div>
+ </div>
+ <label for="lapTime">ラップタイム（秒）</label>
+ <div class="row">
+  <input id="lapTime" type="number" inputmode="decimal" step="0.001" min="1" placeholder="例：47.832">
+  <button class="primary" id="addLap">＋ 追加</button>
+ </div>
+ <div class="sub">例：47.832 ＝ 47秒832</div>
+ <div style="margin-top:18px"><h2>ラップ一覧</h2><div id="laps"><div class="empty">まだラップがありません</div></div></div>
+</section>
+
+<footer>データはこのブラウザ内に保存されます。定期的にCSVでバックアップしてください。</footer>
+
+<script>
+const KEY="kartLapLog_v1";
+let data=JSON.parse(localStorage.getItem(KEY)||'{"sessions":[]}');
+let selected=null;
+const $=id=>document.getElementById(id);
+const today=new Date();
+$("date").value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
+function save(){localStorage.setItem(KEY,JSON.stringify(data));}
+function fmt(n){return Number(n).toFixed(3);}
+function session(){return data.sessions.find(s=>s.id===selected);}
+function renderSessions(){
+ const box=$("sessions");box.innerHTML="";
+ if(!data.sessions.length){box.innerHTML='<div class="empty">まだ記録がありません</div>';return;}
+ [...data.sessions].sort((a,b)=>b.date.localeCompare(a.date)).forEach(s=>{
+  const el=document.createElement("div");
+  el.className="session-item"+(s.id===selected?" active":"");
+  const best=s.laps.length?fmt(Math.min(...s.laps.map(l=>l.time)))+"秒":"未記録";
+  el.innerHTML=`<strong></strong><small></small>`;
+  el.querySelector("strong").textContent=s.track+" · "+s.name;
+  el.querySelector("small").textContent=s.date+"　/　"+s.laps.length+"周　/　Best "+best;
+  el.onclick=()=>{selected=s.id;render();};
+  box.appendChild(el);
+ });
+}
+function renderDetail(){
+ const s=session();
+ $("detail").hidden=!s;
+ if(!s)return;
+ $("detailTitle").textContent=s.name;
+ $("detailInfo").textContent=s.date+" ・ "+s.track;
+ const times=s.laps.map(l=>l.time);
+ $("count").textContent=times.length;
+ $("best").textContent=times.length?fmt(Math.min(...times)):"--";
+ $("average").textContent=times.length?fmt(times.reduce((a,b)=>a+b,0)/times.length):"--";
+ const box=$("laps");box.innerHTML="";
+ if(!s.laps.length){box.innerHTML='<div class="empty">まだラップがありません</div>';return;}
+ const best=Math.min(...times);
+ s.laps.forEach((l,i)=>{
+  const el=document.createElement("div");el.className="lap";
+  const info=document.createElement("div");
+  const strong=document.createElement("strong");
+  strong.textContent=fmt(l.time)+" 秒";
+  if(l.time===best)strong.className="best";
+  const small=document.createElement("small");
+  small.textContent="Lap "+(i+1)+(l.time===best?"  ★ BEST":"");
+  info.append(small,strong);
+  const actions=document.createElement("div");actions.className="actions";
+  const edit=document.createElement("button");edit.className="secondary";edit.textContent="修正";
+  edit.onclick=()=>{
+   const v=prompt("新しいタイム（秒）",fmt(l.time));
+   if(v===null)return;
+   const n=Number(v);
+   if(!Number.isFinite(n)||n<=0){alert("正しいタイムを入力してください");return;}
+   l.time=n;save();render();
+  };
+  const del=document.createElement("button");del.className="danger";del.textContent="削除";
+  del.onclick=()=>{if(confirm("このラップを削除しますか？")){s.laps.splice(i,1);save();render();}};
+  actions.append(edit,del);el.append(info,actions);box.appendChild(el);
+ });
+}
+function render(){renderSessions();renderDetail();}
+$("create").onclick=()=>{
+ const date=$("date").value,track=$("track").value.trim(),name=$("sessionName").value.trim();
+ if(!date||!track||!name){alert("日付・サーキット名・セッション名を入力してください");return;}
+ const s={id:crypto.randomUUID(),date,track,name,laps:[]};
+ data.sessions.push(s);selected=s.id;save();
+ $("sessionName").value="";render();
+};
+$("addLap").onclick=()=>{
+ const s=session(),v=Number($("lapTime").value);
+ if(!s)return;
+ if(!Number.isFinite(v)||v<=0){alert("タイムを秒数で入力してください");return;}
+ s.laps.push({time:v});$("lapTime").value="";save();render();
+};
+$("lapTime").addEventListener("keydown",e=>{if(e.key==="Enter")$("addLap").click();});
+$("deleteSession").onclick=()=>{
+ const s=session();if(!s)return;
+ if(confirm("このセッションと全ラップを削除しますか？")){
+  data.sessions=data.sessions.filter(x=>x.id!==selected);selected=null;save();render();
+ }
+};
+$("export").onclick=()=>{
+ const rows=[["走行日","サーキット","セッション","周回","ラップタイム秒"]];
+ data.sessions.forEach(s=>s.laps.forEach((l,i)=>rows.push([s.date,s.track,s.name,i+1,fmt(l.time)])));
+ if(rows.length===1){alert("出力するラップ記録がありません");return;}
+ const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+ const a=document.createElement("a");a.href=url;a.download="kart-lap-log.csv";a.click();URL.revokeObjectURL(url);
+};
+if("serviceWorker" in navigator && location.protocol!=="file:"){
+ navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+render();
+</script>
+</body>
+</html>
